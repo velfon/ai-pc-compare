@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>比べ方（方法論）｜ai-pc-compare</title>
+    <meta name="description" content="ローカルLLMの必要メモリ、動く判定、生成速度の推定に使っている式・係数・出典・誤差の説明。" />
+    <meta name="theme-color" content="#16202b" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Dela+Gothic+One&display=swap" rel="stylesheet" />
+  </head>
+  <body class="doc">
+    <header class="doc-head">
+      <p class="eyebrow"><a href="/">← 比較に戻る</a></p>
+      <h1>比べ方</h1>
+      <p class="lead">このサイトの数字は、<strong>確認した事実</strong>（価格・メモリ容量・帯域）と、<strong>式と係数で出した推定</strong>（動く判定・生成速度）に分かれます。推定を実測のように見せないために、式・係数・出典・誤差をすべてここに載せます。</p>
+      <p class="doc-meta" data-doc-meta></p>
+    </header>
+
+    <main class="doc-body">
+      <section>
+        <h2>前提の条件</h2>
+        <ul>
+          <li>ランタイムは llama.cpp / Ollama（GGUF形式）。MacのMLXは量子化形式が違うため混ぜません（Macでは10〜35%速くなる報告があります）。</li>
+          <li>量子化は <b>Q4_K_M</b>。文脈長は <b>8K</b>（判定・速度とも）。文脈32Kの必要量は各カードの「くわしい仕様と計算」に別に出します。</li>
+          <li>KVキャッシュは <b>F16</b>（既定値）。q8_0 にすると約半分に減ります。</li>
+          <li>1人で使い、一度に1つの会話を生成する場合です。</li>
+        </ul>
+        <div data-bands-table></div>
+      </section>
+
+      <section>
+        <h2>必要なメモリの式</h2>
+        <pre class="formula">必要量[GB] = 重み + KVキャッシュ + オーバーヘッド
+重み[GB]   = 総パラメータ数[B] × 実効bpw ÷ 8
+KV[GB]     = 2 × 層数 × KVヘッド数 × head_dim × 文脈長 × KVの1要素のバイト数 ÷ 10^9
+オーバーヘッド = 1.0GB（判定の安全側では 1.5GB）</pre>
+        <ul>
+          <li>Q4_K_M の実効bpwは <b>4.8944</b>（llama.cpp公式の実測）。「4bit」で計算すると約20%少なく見積もってしまうため使いません。</li>
+          <li>KVはクエリのヘッド数ではなく、<b>KVヘッド数</b>（GQA）で計算します。</li>
+          <li>実際のファイルとの差: 式の重みは配布ファイルより最大で約1.6%大きく出ます（8B −0.1%、14B 0.0%、32B +1.6%、70B +1.6%）。判定は安全側にずれます。</li>
+          <li>スライディングウィンドウ・MLA・ハイブリッド型のモデルにはこの式を使いません。</li>
+        </ul>
+        <div data-quant-table></div>
+      </section>
+
+      <section>
+        <h2>GPUが実際に使えるメモリ（実効予算）</h2>
+        <p>搭載量そのままでは比べません。表示・OSのぶんを差し引いた量を「実効予算」とします。</p>
+        <div data-budget-table></div>
+        <ul>
+          <li>Macは macOS 15 以前の実測をもとにした<b>保守側</b>の係数です。macOS 26 では 74〜87% まで使えるという報告がありますが、まだ採用していません。</li>
+          <li>Macの <code>iogpu.wired_limit_mb</code> を変えて上限を上げる方法は、文書化されておらず不安定になるおそれがあるため、判定に含めません。</li>
+          <li>WindowsでVRAMからはみ出した分を共有メモリに逃がすと、実測で約25分の1まで遅くなります。一部だけGPUに載せる方法も半分以下に落ちます。そのため<b>判定はモデル全体がGPUに収まる場合だけ</b>です。</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>動く判定（◎○△×）</h2>
+        <table>
+          <thead><tr><th>判定</th><th>条件</th><th>扱い</th></tr></thead>
+          <tbody>
+            <tr><th>◎ 安心して動く</th><td>必要量（文脈8K、オーバーヘッド1.5GB）が実効予算の95%以内</td><td>主役の候補</td></tr>
+            <tr><th>○ 動く</th><td>必要量（文脈8K、オーバーヘッド1.0GB）が実効予算以内</td><td>◎が無い帯では主役。◎より安ければ並べて表示</td></tr>
+            <tr><th>△ 際どい</th><td>KVキャッシュをq8_0にする、または文脈を4Kに縮めれば実効予算に収まる</td><td>参考表示。速度は「大幅に遅くなることがある」と添える</td></tr>
+            <tr><th>× 実用外</th><td>上のどれでも収まらない</td><td>速度の推定を出さない</td></tr>
+          </tbody>
+        </table>
+        <p>主役は帯ごとに、◎の中で総額がいちばん安い機種です。総額の差が3%以内なら推定速度の速いほうを主役にし、もう一方も並べます。価格・構成が確認できない機種、在庫なし、GPU単体、保証90日未満の中古は主役にしません。</p>
+      </section>
+
+      <section>
+        <h2>生成速度の推定</h2>
+        <pre class="formula">推定 tok/s = 効率係数 × メモリ帯域[GB/s] ÷ 1トークンごとに読む量[GB]
+読む量 = 重み + 文脈4Kぶんの KV（8Kの半分まで会話が進んだ状態を想定）</pre>
+        <ul>
+          <li>文章の生成は、1トークンごとにモデル全体をメモリから読む速さで決まります。そのため帯域から推定できます。</li>
+          <li>効率係数は機材のクラスと帯ごとに違います（小さいモデル×高い帯域ほど低い）。1つの係数にはしません。</li>
+          <li>表示は必ず幅を持たせます: 中央値の <b>×0.85〜1.15</b>。中古のM1 MaxとRyzen AI Maxは <b>×0.8〜1.2</b>。</li>
+          <li>Ryzen AI Max は公称256GB/sをそのまま入れ、実効帯域との差は係数で吸収しています（二重に割り引きません）。</li>
+          <li>係数が無い機材クラス（例: RTX 5070 12GB）は推定を出しません。</li>
+        </ul>
+        <div data-coef-table></div>
+        <h3>公開実測との突き合わせ</h3>
+        <p>公開前に、公開されている実測と推定レンジを比べています。実測は空の文脈（tg128）の値が多いため、ここでは推定も文脈0で計算しています。</p>
+        <div data-calib-table></div>
+        <h3>長い文章の読み込み（prefill）</h3>
+        <p>長い文章を最初に読み込む速さは計算性能で決まり、帯域の式では推定できません。NVIDIAのGPUはMacより大幅に速く、順位が逆転します。機材ごとの実測代表値がそろっていないため、いまは数値を出していません。</p>
+      </section>
+
+      <section>
+        <h2>価格の比べ方</h2>
+        <ul>
+          <li>総額 = 本体価格 + 送料（税込）。確認日を必ず添えます。Amazonの価格は載せません。</li>
+          <li>BTOパソコンは代表構成（システムメモリ32GB・SSD 1TB）を基準にし、違う場合はカードに注記します。</li>
+          <li>Macはメモリ構成ごとに別の機種として扱います（あとから増やせないため）。</li>
+          <li>中古・整備済みは、新品と同じ一覧に価格順で並べ、新品/整備済み/中古を常に表示します。在庫1点のものは「在庫1点」と書き、売り切れたら外します。</li>
+          <li>「円/実効GB」（総額÷実効予算）は補助の指標です。公称容量あたりや帯域あたりの価格は誤解を招くため出しません。</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>誤差と限界</h2>
+        <ul>
+          <li>必要量の式は実ファイルとの差が±2%以内です。</li>
+          <li>速度は推定です。ドライバ、llama.cppのバージョン、設定で変わります（約2年で16%速くなった例があります）。係数は年1回見直します。</li>
+          <li>長い会話では、ここに出している速度より3〜5割遅くなります。</li>
+          <li>Mac Studio（614GB/s・1.2TB/s級）と現行Mac mini（170・307GB/s級）の係数は、現行のM系チップの実測からの外挿（推測）です。</li>
+          <li>空の文脈で校正した係数を、文脈4K充填の読む量に当てはめているため、推定はやや低め（控えめ）に出る可能性があります。</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>出典</h2>
+        <ul class="sources">
+          <li>実効bpw: <a href="https://raw.githubusercontent.com/ggml-org/llama.cpp/master/tools/quantize/README.md">llama.cpp tools/quantize/README.md</a></li>
+          <li>Macの実効予算: <a href="https://developer.apple.com/documentation/metal/mtldevice/recommendedmaxworkingsetsize">Apple recommendedMaxWorkingSetSize</a>、<a href="https://modelvram.com/llm-vram-calculator/mac-unified-memory/">modelvram.com</a></li>
+          <li>Ryzen AI Maxの実効予算: <a href="https://rocm.blogs.amd.com/artificial-intelligence/strix-halo-agentic/README.html">AMD ROCm Blogs</a></li>
+          <li>速度の校正: <a href="https://rigrunsai.com/gpu/rtx-5060-ti-16gb/">rigrunsai.com</a>、<a href="https://specpicks.com/reviews/run-deepseek-r1-32b-on-m4-pro">specpicks（M4 Pro）</a>、<a href="https://github.com/XiongjieDai/GPU-Benchmarks-on-LLM-Inference">GPU-Benchmarks-on-LLM-Inference</a>、<a href="https://specpicks.com/reviews/ryzen-ai-max-395-llm-inference-2025">specpicks（Ryzen AI Max+ 395）</a></li>
+          <li>代表モデルの構成値（層数・KVヘッド数・head_dim）: 各モデルの config.json（上の帯の表にリンク）</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>運営: lovenf.org ・ <a href="/">比較に戻る</a></p>
+    </footer>
+
+    <script type="module" src="/src/methodology.ts"></script>
+  </body>
+</html>

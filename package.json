@@ -1,0 +1,17 @@
+{
+  "name": "ai-pc-compare",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "check": "node scripts/check-calc.mjs && node scripts/check-data.mjs",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "deploy": "node scripts/check-deploy.mjs && npm run check && npm run build && npx -y wrangler@latest deploy"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "vite": "^7.0.0"
+  }
+}
