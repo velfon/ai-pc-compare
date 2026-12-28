@@ -1,6 +1,6 @@
 import "./style.css";
 import {
-  BANDS,
+  SHOWN_BANDS,
   BUDGET_RULES,
   CALIBRATED_AT,
   FORMULA_VERSION,
@@ -34,7 +34,7 @@ const RANK_CLASS = { "◎": "safe", "○": "ok", "△": "edge", "×": "out" } as
 
 // ---- URL の状態 ----
 const params = new URLSearchParams(location.search);
-let band: BandId = (BANDS.find((b) => b.id === params.get("band"))?.id ?? "14b") as BandId;
+let band: BandId = (SHOWN_BANDS.find((b) => b.id === params.get("band"))?.id ?? "14b") as BandId;
 let sort: "price" | "speed" = params.get("sort") === "speed" ? "speed" : "price";
 
 function syncUrl() {
@@ -157,7 +157,7 @@ function card(r: Rated, opts: { role?: string } = {}): string {
 // ---- 画面 ----
 
 function renderBands(root: HTMLElement) {
-  root.innerHTML = BANDS.map((b) => {
+  root.innerHTML = SHOWN_BANDS.map((b) => {
     const need = requiredGB(b);
     return `<button type="button" class="band" data-band="${b.id}" aria-pressed="${b.id === band}">
       <span class="band-size">${b.id.toUpperCase()}</span>
@@ -168,7 +168,7 @@ function renderBands(root: HTMLElement) {
 }
 
 function renderMain(root: HTMLElement, rated: Rated[]) {
-  const b = BANDS.find((x) => x.id === band)!;
+  const b = SHOWN_BANDS.find((x) => x.id === band)!;
   const pick = pickHero(rated, band);
   const heroIds = new Set([pick.hero, ...pick.tied, pick.cheaperOk].filter(Boolean).map((r) => r!.machine.id));
 

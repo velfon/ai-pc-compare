@@ -2,7 +2,7 @@
 // 計算値（実効予算・判定・推定速度）は式から出すので、データに入っていたら止める。
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { FORMULA_VERSION, SPEED_CLASSES, evaluate } from "../src/calc.ts";
+import { FORMULA_VERSION, SPEED_CLASSES, SHOWN_BAND_IDS, evaluate } from "../src/calc.ts";
 
 const KINDS = ["gpu-pc", "mac", "mini-pc", "gpu-only"];
 const CONDITIONS = ["new", "refurbished", "used"];
@@ -108,10 +108,11 @@ export function checkData(data) {
           errors.push(`${at}: measured ${j + 1} は { band, tokS, source(URL), condition } にする`);
       });
 
-    // 載せない基準: どの帯でも × のみ
+    // 載せない基準: 画面で扱う帯（14B・32B・70B）のどれでも × のみ
     if (PLATFORMS.includes(m.platform) && isPositive(m.memoryGB) && isPositive(m.bandwidthGBs)) {
       const ev = evaluate({ platform: m.platform, memoryGB: m.memoryGB, bandwidthGBs: m.bandwidthGBs, speedClass: m.speedClass ?? null });
-      if (ev.bands.every((b) => b.judgement.rank === "×")) errors.push(`${at}: どの帯でも実用外（×）なので載せない`);
+      if (ev.bands.filter((b) => SHOWN_BAND_IDS.includes(b.band.id)).every((b) => b.judgement.rank === "×"))
+        errors.push(`${at}: 14B・32B・70Bのどの帯でも実用外（×）なので載せない`);
     }
   });
   return errors;

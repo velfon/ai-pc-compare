@@ -40,7 +40,12 @@ export const BANDS: Band[] = [
   { id: "70b", label: "70B帯", model: "Llama 3.3 70B", paramsB: 70.6, layers: 80, kvHeads: 8, headDim: 128, source: "https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct" },
 ];
 
-export const weightsGB = (band: Band, bpw: number = BPW.Q4_K_M) => (band.paramsB * bpw) / 8;
+// 画面で扱う帯（帯ナビ・主役・方法論の帯説明・掲載基準）。8B帯は2026-12-28のユーザー決定で外した。
+// BANDS には式と係数の検査用に残しているので、カードの判定（evaluate）には8Bも含まれる。
+export const SHOWN_BAND_IDS: BandId[] = ["14b", "32b", "70b"];
+export const SHOWN_BANDS: Band[] = BANDS.filter((b) => SHOWN_BAND_IDS.includes(b.id));
+
+export const weightsGB =(band: Band, bpw: number = BPW.Q4_K_M) => (band.paramsB * bpw) / 8;
 
 export const kvGB = (band: Band, context: number, bytes: number = KV_BYTES.f16) =>
   (2 * band.layers * band.kvHeads * band.headDim * context * bytes) / 1e9;

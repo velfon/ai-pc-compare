@@ -52,7 +52,7 @@ h1 {
 .lead { max-width: 44rem; margin: 0 0 1.5rem; }
 
 /* 帯の切り替え: 容量のメモリモジュールを並べたような4枚 */
-.bands { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
+.bands { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
 .band {
   display: grid;
   gap: 0.1rem;

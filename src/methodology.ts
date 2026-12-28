@@ -2,6 +2,8 @@
 import "./style.css";
 import {
   BANDS,
+  SHOWN_BANDS,
+  SHOWN_BAND_IDS,
   BPW,
   BUDGET_RULES,
   CALIBRATED_AT,
@@ -36,7 +38,7 @@ set(
   "[data-bands-table]",
   table(
     ["帯", "代表モデル", "重み", "KV 8K", "KV 32K", "必要量 8K", "必要量 8K（安全側）", "必要量 32K"],
-    BANDS.map((b) => [
+    SHOWN_BANDS.map((b) => [
       b.label,
       `<a href="${b.source}">${b.model}</a><br><small>${b.paramsB}B・${b.layers}層・KVヘッド${b.kvHeads}・head_dim ${b.headDim}</small>`,
       `${f(weightsGB(b))}GB`,
@@ -70,17 +72,16 @@ set(
   ),
 );
 
-const bandIds: BandId[] = ["8b", "14b", "32b", "70b"];
 set(
   "[data-coef-table]",
   table(
-    ["クラス", ...BANDS.map((b) => b.label), "レンジ"],
+    ["クラス", ...SHOWN_BANDS.map((b) => b.label), "レンジ"],
     (Object.keys(SPEED_CLASSES) as SpeedClass[]).map((k) => {
       const c = SPEED_CLASSES[k];
       const [lo, hi] = c.wide ? RANGE_WIDE : RANGE_NARROW;
       return [
         `${c.label}${c.extrapolated ? "<br><small>外挿（推測）</small>" : ""}`,
-        ...bandIds.map((id) => (c.coef[id] === undefined ? "—" : f(c.coef[id]!))),
+        ...SHOWN_BAND_IDS.map((id) => (c.coef[id] === undefined ? "—" : f(c.coef[id]!))),
         `×${lo}〜${hi}`,
       ];
     }),
