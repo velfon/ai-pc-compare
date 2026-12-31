@@ -39,6 +39,7 @@ scripts/fetch-prices.mjs 価格の差を報告するだけ（Apple公式・イ�
 
 ## 未解決点
 
+- **通常の `npm run deploy` は、この Mac では未確認**。初回公開（2026-12-31、b519836）では独自ドメインがまだ無かったため、同じ手順のまま取り込み元だけ workers.dev にして公開した（`node scripts/check-deploy.mjs && node scripts/sync-data.mjs https://ai-pc-compare.lovenf.workers.dev/data/machines.json && npm run check && npm run build && npx -y wrangler@latest deploy`）。その後この Mac は macOS の DNS 否定キャッシュ（mDNSResponder）で ai-pc.lovenf.org を引けず、sync-data で止まる（上流の DNS と 1.1.1.1 では解決し、サイトは応答している）。キャッシュが消えれば（再起動か `sudo killall -HUP mDNSResponder`）通常の `npm run deploy` が通るはず。次回の公開時に確認する。
 - **本人の作業**: アフィリエイト申請（マウス＝バリューコマース、MINISFORUM＝公式のアフィリエイトページ）。提携後に商品リンクを Claude がデータに入れる。
 - **たねたん側**: Muse の定期実行の設定（候補13:00ごろ）。始まるまで価格は日次更新されない。
 - Mac実効係数の見直しには、32GB・64GB機の macOS 26/27 での実測が要る。
