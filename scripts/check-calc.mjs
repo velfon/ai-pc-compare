@@ -1,7 +1,8 @@
 // 式と係数の検査（仕様書 §2・§9）。使い方: node scripts/check-calc.mjs
 // 1. 式が仕様書の代表モデル表を再現するか（重みは実ファイルとの差 ±2% 以内、KV は 0.5% 以内）
 // 2. 公開実測が推定レンジに入るか（実測は空コンテキストの tg128 なので、推定も文脈0で比べる）
-import { BANDS, weightsGB, kvGB, requiredGB, estimateSpeed, BASE_CONTEXT, LONG_CONTEXT } from "../src/calc.ts";
+// 3. 外挿（推測）のクラスはレンジを ±20% にしているか（2026-12-31 決定）
+import { BANDS, SPEED_CLASSES, weightsGB, kvGB, requiredGB, estimateSpeed, BASE_CONTEXT, LONG_CONTEXT } from "../src/calc.ts";
 
 // 仕様書 §2 の表（重みは Q4_K_M 実ファイル、F16 KV、オーバーヘッド1.0GB込み）
 const SPEC_TABLE = {
@@ -53,6 +54,10 @@ for (const m of MEASURED) {
   const line = `${m.label}: 実測 ${m.lo === m.hi ? m.lo : `${m.lo}〜${m.hi}`} tok/s ／ 推定（文脈0）${f(est.low, 1)}〜${f(est.high, 1)}（中央 ${f(est.mid, 1)}）`;
   if (center < est.low || center > est.high) errors.push(`${line} → レンジ外。係数を直してから公開する`);
   else notes.push(`${line} → レンジ内${m.hi > est.high || m.lo < est.low ? "（実測の端はレンジ外）" : ""}`);
+}
+
+for (const [name, c] of Object.entries(SPEED_CLASSES)) {
+  if (c.extrapolated && !c.wide) errors.push(`${c.label}（${name}）: 外挿（推測）のクラスはレンジを ±20%（wide: true）にする`);
 }
 
 console.log(notes.map((n) => `  ${n}`).join("\n"));

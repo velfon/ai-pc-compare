@@ -3,7 +3,7 @@
 // 係数を変えたら FORMULA_VERSION を上げ、public/data/machines.json の formulaVersion も合わせる。
 // ブラウザ（src/main.ts）と検査スクリプト（scripts/*.mjs、Node の型除去で直接読む）の両方から使う。
 
-export const FORMULA_VERSION = "2026-12-28.1";
+export const FORMULA_VERSION = "2026-12-31.1"; // 2026-12-31: 外挿の Mac 4クラスのレンジを ±20% に
 export const CALIBRATED_AT = "2026-12-28"; // 係数の校正日（年1回見直す）
 
 // 実効bpw（llama.cpp tools/quantize/README.md、Llama-3.1-8B 実測）
@@ -101,14 +101,15 @@ export type SpeedClass = "rtx5060ti16" | "rtx5070ti-5080" | "mac-170" | "mac-307
 type ClassCoef = { label: string; coef: Partial<Record<BandId, number>>; wide: boolean; extrapolated: boolean };
 
 // 効率係数（公開実測から校正、2026-12-28）。— は係数なし（その帯は推定しない）。
-// wide: レンジを ×0.8〜1.2 に広げるクラス（Mac旧世代・Ryzen）。extrapolated: 現行M系からの外挿（推測）。
+// wide: レンジを ×0.8〜1.2 に広げるクラス（Mac旧世代・Ryzen・外挿のMac）。extrapolated: 現行M系からの外挿（推測）。
+// 外挿（推測）のクラスは校正の根拠が無いので、必ず wide にする（2026-12-31 決定）。
 export const SPEED_CLASSES: Record<SpeedClass, ClassCoef> = {
   rtx5060ti16: { label: "RTX 5060 Ti 16GB (448GB/s)", coef: { "8b": 0.75, "14b": 0.8 }, wide: false, extrapolated: false },
   "rtx5070ti-5080": { label: "RTX 5070 Ti (896) / 5080 (960)", coef: { "8b": 0.6, "14b": 0.75 }, wide: false, extrapolated: false },
-  "mac-170": { label: "Mac mini 170GB/s級", coef: { "8b": 0.8, "14b": 0.85, "32b": 0.85 }, wide: false, extrapolated: true },
-  "mac-307": { label: "Mac mini 307GB/s級", coef: { "8b": 0.7, "14b": 0.8, "32b": 0.85, "70b": 0.85 }, wide: false, extrapolated: true },
-  "mac-614": { label: "Mac Studio 614GB/s級", coef: { "8b": 0.55, "14b": 0.65, "32b": 0.75, "70b": 0.85 }, wide: false, extrapolated: true },
-  "mac-1200": { label: "Mac Studio 1.2TB/s級", coef: { "8b": 0.5, "14b": 0.6, "32b": 0.7, "70b": 0.8 }, wide: false, extrapolated: true },
+  "mac-170": { label: "Mac mini 170GB/s級", coef: { "8b": 0.8, "14b": 0.85, "32b": 0.85 }, wide: true, extrapolated: true },
+  "mac-307": { label: "Mac mini 307GB/s級", coef: { "8b": 0.7, "14b": 0.8, "32b": 0.85, "70b": 0.85 }, wide: true, extrapolated: true },
+  "mac-614": { label: "Mac Studio 614GB/s級", coef: { "8b": 0.55, "14b": 0.65, "32b": 0.75, "70b": 0.85 }, wide: true, extrapolated: true },
+  "mac-1200": { label: "Mac Studio 1.2TB/s級", coef: { "8b": 0.5, "14b": 0.6, "32b": 0.7, "70b": 0.8 }, wide: true, extrapolated: true },
   "ryzen-ai-max": { label: "Ryzen AI Max (公称256GB/s)", coef: { "8b": 0.7, "14b": 0.75, "32b": 0.78, "70b": 0.82 }, wide: true, extrapolated: false },
   "m1max-400": { label: "中古M1 Max (400GB/s)", coef: { "8b": 0.5, "14b": 0.5, "32b": 0.52, "70b": 0.5 }, wide: true, extrapolated: false },
 };

@@ -71,21 +71,29 @@ export function sortForBand(list: Rated[], band: BandId, by: "price" | "speed" =
   });
 }
 
-export type Pick = { hero: Rated | null; tied: Rated[]; cheaperOk: Rated | null };
+export type Pick = { hero: Rated | null; tied: Rated[]; cheaperOk: Rated | null; cheaperUsed: Rated | null };
 
-// 主役 = ◎の中で総額最安。±3%以内は推定速度（中央値）が高い方を主役にし、もう一方も並記。
-// ○でもっと安いものがあれば「動く最安」として添える。◎が無ければ○から選ぶ。
+export const isSecondhand = (m: Machine) => m.condition !== "new";
+
+// 主役は新品だけから選ぶ（2026-12-31 決定。中古は在庫が日ごとに動き、本体のみなど総額が同じ土俵にならないため）。
+// 主役 = 新品の◎の中で総額最安。±3%以内は推定速度（中央値）が高い方を主役にし、もう一方も並記。◎が無ければ○から選ぶ。
+// cheaperOk: 新品の○で主役より安いもの（余裕は小さいが、もっと安く動く）。
+// cheaperUsed: 中古・整備済み（主役の条件＝保証90日以上などは満たすもの）の◎/○の最安が主役より安ければ並記する。
 export function pickHero(list: Rated[], band: BandId): Pick {
   const eligible = list.filter((r) => !heroBlocker(r.machine));
-  const byPrice = (rank: "◎" | "○") =>
-    eligible.filter((r) => bandOf(r, band).judgement.rank === rank).sort((a, b) => a.machine.totalJpy - b.machine.totalJpy);
+  const runs = (r: Rated) => ["◎", "○"].includes(bandOf(r, band).judgement.rank);
+  const cheapestFirst = (a: Rated, b: Rated) => a.machine.totalJpy - b.machine.totalJpy;
+  const fresh = eligible.filter((r) => !isSecondhand(r.machine));
+  const byPrice = (rank: "◎" | "○") => fresh.filter((r) => bandOf(r, band).judgement.rank === rank).sort(cheapestFirst);
   const safe = byPrice("◎");
   const ok = byPrice("○");
   const pool = safe.length ? safe : ok;
-  if (!pool.length) return { hero: null, tied: [], cheaperOk: null };
+  const used = eligible.filter((r) => isSecondhand(r.machine) && runs(r)).sort(cheapestFirst)[0] ?? null;
+  if (!pool.length) return { hero: null, tied: [], cheaperOk: null, cheaperUsed: used };
   const cheapest = pool[0].machine.totalJpy;
-  const near = pool.filter((r) => r.machine.totalJpy <= cheapest * 1.03).sort((a, b) => mid(b, band) - mid(a, band) || a.machine.totalJpy - b.machine.totalJpy);
+  const near = pool.filter((r) => r.machine.totalJpy <= cheapest * 1.03).sort((a, b) => mid(b, band) - mid(a, band) || cheapestFirst(a, b));
   const hero = near[0];
   const cheaperOk = safe.length && ok.length && ok[0].machine.totalJpy < hero.machine.totalJpy ? ok[0] : null;
-  return { hero, tied: near.slice(1), cheaperOk };
+  const cheaperUsed = used && used.machine.totalJpy < hero.machine.totalJpy ? used : null;
+  return { hero, tied: near.slice(1), cheaperOk, cheaperUsed };
 }

@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>比べ方（方法論）｜ai-pc-compare</title>
     <meta name="description" content="ローカルLLMの必要メモリ、動く判定、生成速度の推定に使っている式・係数・出典・誤差の説明。" />
+    <link rel="canonical" href="https://ai-pc.lovenf.org/methodology" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="比べ方（方法論）｜ai-pc-compare" />
+    <meta property="og:url" content="https://ai-pc.lovenf.org/methodology" />
     <meta name="theme-color" content="#16202b" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -69,7 +73,12 @@ KV[GB]     = 2 × 層数 × KVヘッド数 × head_dim × 文脈長 × KVの1要
             <tr><th>× 実用外</th><td>上のどれでも収まらない</td><td>速度の推定を出さない</td></tr>
           </tbody>
         </table>
-        <p>主役は帯ごとに、◎の中で総額がいちばん安い機種です。総額の差が3%以内なら推定速度の速いほうを主役にし、もう一方も並べます。価格・構成が確認できない機種、在庫なし、GPU単体、保証90日未満の中古は主役にしません。</p>
+        <p>主役は帯ごとに、<b>新品</b>の◎の中で総額がいちばん安い機種です。総額の差が3%以内なら推定速度の速いほうを主役にし、もう一方も並べます。新品の◎が無い帯は、新品の○から選びます。価格・構成が確認できない機種、在庫なし、GPU単体は主役にしません。</p>
+        <p>主役の横には、条件に当てはまるものだけを並べます。</p>
+        <ul>
+          <li><b>余裕は小さいが、もっと安く動く</b>: 主役より安い新品の○。</li>
+          <li><b>中古（整備済み）ならもっと安い</b>: 主役より安い中古・整備済みの◎/○のうち最安。保証90日以上のものに限ります。中古は在庫が日ごとに動き、「本体のみ」など付属品の違いで総額が同じ土俵にならないため、主役にはしません。</li>
+        </ul>
       </section>
 
       <section>
@@ -79,7 +88,7 @@ KV[GB]     = 2 × 層数 × KVヘッド数 × head_dim × 文脈長 × KVの1要
         <ul>
           <li>文章の生成は、1トークンごとにモデル全体をメモリから読む速さで決まります。そのため帯域から推定できます。</li>
           <li>効率係数は機材のクラスと帯ごとに違います（小さいモデル×高い帯域ほど低い）。1つの係数にはしません。</li>
-          <li>表示は必ず幅を持たせます: 中央値の <b>×0.85〜1.15</b>。中古のM1 MaxとRyzen AI Maxは <b>×0.8〜1.2</b>。</li>
+          <li>表示は必ず幅を持たせます: 公開実測で校正したクラスは中央値の <b>×0.85〜1.15</b>。中古のM1 Max、Ryzen AI Max、外挿（推測）で係数を置いた現行Mac（170・307・614・1200GB/s級）は <b>×0.8〜1.2</b>。</li>
           <li>Ryzen AI Max は公称256GB/sをそのまま入れ、実効帯域との差は係数で吸収しています（二重に割り引きません）。</li>
           <li>係数が無い機材クラス（例: RTX 5070 12GB）は推定を出しません。</li>
         </ul>
@@ -89,6 +98,16 @@ KV[GB]     = 2 × 層数 × KVヘッド数 × head_dim × 文脈長 × KVの1要
         <div data-calib-table></div>
         <h3>長い文章の読み込み（prefill）</h3>
         <p>長い文章を最初に読み込む速さは計算性能で決まり、帯域の式では推定できません。NVIDIAのGPUはMacより大幅に速く、順位が逆転します。機材ごとの実測代表値がそろっていないため、いまは数値を出していません。</p>
+      </section>
+
+      <section>
+        <h2>MoEモデル（未対応）</h2>
+        <p>gpt-oss-20b・gpt-oss-120b などのMoE（専門家混合）モデルは、いまは判定も速度も出していません。</p>
+        <ul>
+          <li>容量は総パラメータ、速度はアクティブパラメータで決まるため、Denseモデルとは別の計算が要ります。gpt-oss はスライディングウィンドウ型でKVの式が使えず、MoE用の速度係数も校正に使える実測がありません。</li>
+          <li>いまの掲載機種では、gpt-oss-20b は14B帯とほぼ同じ機種が、gpt-oss-120b は70B帯と同じ機種が動く側になり、新しく分かることが少ないと見ています。</li>
+          <li>再検討する条件: 128GB級の統一メモリ機やVRAM 24GB以上の機種が増えたとき、またはKVの公表値とMoEの実測が手に入ったとき。</li>
+        </ul>
       </section>
 
       <section>

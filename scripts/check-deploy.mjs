@@ -1,8 +1,8 @@
 // 手元の実装が GitHub の main と同じかを検査する。違えば公開を止める。
 import { execFileSync } from "node:child_process";
 
-// 例外なし（データも main と同じものを公開する）
-const ALLOWED = new Set();
+// machines.json は公開のたびに公開中のデータを取り込む（sync-data）ので、main と違ってよい
+const ALLOWED = new Set(["public/data/machines.json"]);
 const BASE = "refs/remotes/origin/main";
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });

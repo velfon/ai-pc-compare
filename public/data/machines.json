@@ -1,6 +1,6 @@
 {
-  "formulaVersion": "2026-12-28.1",
-  "updatedAt": "2026-12-28",
+  "formulaVersion": "2026-12-31.1",
+  "updatedAt": "2026-12-31",
   "machines": [
     {
       "id": "mouse-dg-a7g6t-9700x",
@@ -240,7 +240,7 @@
       "priceJpy": 239800,
       "shippingJpy": 970,
       "totalJpy": 240770,
-      "checkedAt": "2026-12-28",
+      "checkedAt": "2026-12-31",
       "priceStatus": "confirmed",
       "stock": "in-stock",
       "stockNote": "在庫8",

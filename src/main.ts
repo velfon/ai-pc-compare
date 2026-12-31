@@ -15,7 +15,7 @@ import {
   type BandId,
   type BandResult,
 } from "./calc.ts";
-import { CONDITION_LABEL, KIND_LABEL, bandOf, heroBlocker, pickHero, rate, sortForBand, type MachinesFile, type Rated } from "./machines.ts";
+import { CONDITION_LABEL, KIND_LABEL, bandOf, heroBlocker, isSecondhand, pickHero, rate, sortForBand, type MachinesFile, type Rated } from "./machines.ts";
 
 const yen = (n: number) => n.toLocaleString("ja-JP");
 const gb = (n: number) => n.toFixed(1);
@@ -134,7 +134,8 @@ function rankBadge(res: BandResult): string {
 
 function card(r: Rated, opts: { role?: string } = {}): string {
   const res = bandOf(r, band);
-  const blocker = heroBlocker(r.machine);
+  // 主役の対象外の理由。中古・整備済みは主役にしない（並記はする）ので、その旨も添える。並記カード（role あり）では出さない
+  const blocker = heroBlocker(r.machine) || (isSecondhand(r.machine) ? "中古・整備済み（主役は新品から選びます）" : "");
   return `
     <article class="card card-${RANK_CLASS[res.judgement.rank]}">
       <div class="card-head">
@@ -147,7 +148,7 @@ function card(r: Rated, opts: { role?: string } = {}): string {
       ${gauge(r, res)}
       ${speedText(r, res)}
       <p class="caution">${escapeHtml(r.machine.caution)}</p>
-      ${blocker && res.judgement.rank !== "×" ? `<p class="blocker">主役の対象外: ${escapeHtml(blocker)}</p>` : ""}
+      ${blocker && !opts.role && res.judgement.rank !== "×" ? `<p class="blocker">主役の対象外: ${escapeHtml(blocker)}</p>` : ""}
       <p class="cond">Q4_K_M・文脈8K・完全収容前提</p>
       ${details(r, res)}
       ${shopLink(r)}
@@ -170,7 +171,9 @@ function renderBands(root: HTMLElement) {
 function renderMain(root: HTMLElement, rated: Rated[]) {
   const b = SHOWN_BANDS.find((x) => x.id === band)!;
   const pick = pickHero(rated, band);
-  const heroIds = new Set([pick.hero, ...pick.tied, pick.cheaperOk].filter(Boolean).map((r) => r!.machine.id));
+  const heroIds = new Set([pick.hero, ...pick.tied, pick.cheaperOk, pick.cheaperUsed].filter(Boolean).map((r) => r!.machine.id));
+  const usedRole = (r: Rated) =>
+    `${CONDITION_LABEL[r.machine.condition]}ならもっと安い${bandOf(r, band).judgement.rank === "○" ? "（余裕は小さい）" : ""}`;
 
   const heroTitle = pick.hero && bandOf(pick.hero, band).judgement.rank === "○" ? `${b.label}が動く最安（◎の機種なし）` : `${b.label}が安心して動く最安`;
   const hero = pick.hero
@@ -181,9 +184,14 @@ function renderMain(root: HTMLElement, rated: Rated[]) {
           ${card(pick.hero, { role: "主役" })}
           ${pick.tied.map((r) => card(r, { role: "ほぼ同額（±3%以内）" })).join("")}
           ${pick.cheaperOk ? card(pick.cheaperOk, { role: "余裕は小さいが、もっと安く動く" }) : ""}
+          ${pick.cheaperUsed ? card(pick.cheaperUsed, { role: usedRole(pick.cheaperUsed) }) : ""}
         </div>
+        <p class="pick-note">主役は新品から選んでいます。中古・整備済みは在庫が日ごとに動くため主役にせず、主役より安いときに並べます。</p>
       </section>`
-    : `<section class="lead-pick"><h2 class="pick-title">${b.label}が動く機種は、いまの掲載にありません</h2><p>掲載機種は確認できたものに限っています。</p></section>`;
+    : pick.cheaperUsed
+      ? `<section class="lead-pick"><h2 class="pick-title">${b.label}が動く新品は、いまの掲載にありません</h2>
+          <div class="pick-grid">${card(pick.cheaperUsed, { role: usedRole(pick.cheaperUsed) })}</div></section>`
+      : `<section class="lead-pick"><h2 class="pick-title">${b.label}が動く機種は、いまの掲載にありません</h2><p>掲載機種は確認できたものに限っています。</p></section>`;
 
   const rest = sortForBand(rated.filter((r) => !heroIds.has(r.machine.id)), band, sort);
   const shown = rest.filter((r) => bandOf(r, band).judgement.rank !== "×");

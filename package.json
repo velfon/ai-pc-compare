@@ -8,7 +8,8 @@
     "check": "node scripts/check-calc.mjs && node scripts/check-data.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "deploy": "node scripts/check-deploy.mjs && npm run check && npm run build && npx -y wrangler@latest deploy"
+    "deploy": "node scripts/check-deploy.mjs && node scripts/sync-data.mjs && npm run check && npm run build && npx -y wrangler@latest deploy",
+    "prices": "node scripts/fetch-prices.mjs"
   },
   "devDependencies": {
     "typescript": "^5.9.0",
